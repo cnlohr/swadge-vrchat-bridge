@@ -84,7 +84,7 @@ void * BigLanternsThread( void * )
 		dLast = dNow;
 
 		phase++;
-		if( phase >= 4 ) phase = 0;
+		if( phase >= 5 ) phase = 0;
 
 		int useLanterns = 1;
 		int i;
@@ -94,99 +94,141 @@ void * BigLanternsThread( void * )
 			struct MiniChlinkFunctions * mcf = mcfo[i];
 			if( dev != 0 )
 			{
-				char buffer[512];
-				uint32_t color = BigLanternColors[i];
-
-				float r = ((color>>16)&0xff)/255.0;
-				float g = ((color>>8 )&0xff)/255.0;
-				float b = ((color>>0 )&0xff)/255.0;
-
-				float minv = 1;
-				float maxv = 0;
-				if( r < minv ) minv = r;
-				if( g < minv ) minv = g;
-				if( b < minv ) minv = b;
-				if( r > maxv ) maxv = r;
-				if( g > maxv ) maxv = g;
-				if( b > maxv ) maxv = b;
-
-				r -= minv;
-				g -= minv;
-				b -= minv;
-				float sat = maxv - minv;
-				// maxv = val
-				r *= 1.0 / (sat+.001);
-				g *= 1.0 / (sat+.001);
-				b *= 1.0 / (sat+.001);
-
-				// compute hue (but hue = 0 = pure red)
-				float hue = 0;
-				float center = 0.0;
-				if( r >= g && r >= b )
+				if( phase < 4 )
 				{
-					hue = 0.0;
-					if( g > b )
-						hue += (g / r) / 6.0;
+					uint32_t color = BigLanternColors[i];
+
+					float r = ((color>>16)&0xff)/255.0;
+					float g = ((color>>8 )&0xff)/255.0;
+					float b = ((color>>0 )&0xff)/255.0;
+
+					float minv = 1;
+					float maxv = 0;
+					if( r < minv ) minv = r;
+					if( g < minv ) minv = g;
+					if( b < minv ) minv = b;
+					if( r > maxv ) maxv = r;
+					if( g > maxv ) maxv = g;
+					if( b > maxv ) maxv = b;
+
+					r -= minv;
+					g -= minv;
+					b -= minv;
+					float sat = maxv - minv;
+					// maxv = val
+					r *= 1.0 / (sat+.001);
+					g *= 1.0 / (sat+.001);
+					b *= 1.0 / (sat+.001);
+
+					// compute hue (but hue = 0 = pure red)
+					float hue = 0;
+					float center = 0.0;
+					if( r >= g && r >= b )
+					{
+						hue = 0.0;
+						if( g > b )
+							hue += (g / r) / 6.0;
+						else
+							hue -= (b / r) / 6.0;
+					}
+					else if( g >= r && g >= b )
+					{
+						hue = 1.0/3.0;
+						if( b > r )
+							hue += (b / g) / 6.0;
+						else
+							hue -= (r / g) / 6.0;
+					}
 					else
-						hue -= (b / r) / 6.0;
-				}
-				else if( g >= r && g >= b )
-				{
-					hue = 1.0/3.0;
-					if( b > r )
-						hue += (b / g) / 6.0;
-					else
-						hue -= (r / g) / 6.0;
-				}
-				else
-				{
-					//if( b > r && b > b )
-					hue = 2.0/3.0;
-					if( g > r )
-						hue -= (g / b) / 6.0;
-					else
-						hue += (r / b) / 6.0;
-				}
-				if( hue < 0 ) hue += 1;
+					{
+						//if( b > r && b > b )
+						hue = 2.0/3.0;
+						if( g > r )
+							hue -= (g / b) / 6.0;
+						else
+							hue += (r / b) / 6.0;
+					}
+					if( hue < 0 ) hue += 1;
 
-				hue += 1.0/6.0; // Because otherwise 0 would be purple.
-//printf( "%f %f %f  %f\n", r,g,b, hue );
+					hue += 1.0/6.0; // Because otherwise 0 would be purple.
+	//printf( "%f %f %f  %f\n", r,g,b, hue );
 
-				// Map to 1..9 (Cut out 0, 10, 11) for chroma
-				uint8_t channels[12] = { 0 };
-				for( int i = 0; i < 12; i++ )
-				{
-					if( i == 0 || i > 9 ) continue;
-					float huecenter = ( i - 1 ) / 9.0; //-1 because 0 doesn't exist.
-					float huedist = huecenter - hue;
-					if( huedist < 0 ) huedist = -huedist;
-					if( huedist > 0.5 ) huedist = 1-huedist;
-					if( huedist < 0 ) huedist = -huedist;
-					float power = 1.0-huedist * 7.0; // TODO: Saturation here.
-					int outv = pow( power, 0.8 ) * maxv * 256;
-					if( outv < 0 ) outv = 0;
-					if( outv > 255 ) outv = 255;
-					channels[i] = outv;
+					// Map to 1..9 (Cut out 0, 10, 11) for chroma
+					uint8_t channels[12] = { 0 };
+					for( int i = 0; i < 12; i++ )
+					{
+						if( i == 0 || i > 9 ) continue;
+						float huecenter = ( i - 1 ) / 9.0; //-1 because 0 doesn't exist.
+						float huedist = huecenter - hue;
+						if( huedist < 0 ) huedist = -huedist;
+						if( huedist > 0.5 ) huedist = 1-huedist;
+						if( huedist < 0 ) huedist = -huedist;
+						float power = 1.0-huedist * 7.0; // TODO: Saturation here.
+						int outv = pow( power, 0.8 ) * maxv * 256;
+						if( outv < 0 ) outv = 0;
+						if( outv > 255 ) outv = 255;
+						channels[i] = outv;
+					}
+
+					int ret;
+					
+					char buffer[512];
+					ret = mcf->PollTerminal( dev, buffer, sizeof(buffer)-1,
+						0x00a | (channels[0+phase*3]<<16) | ((0x30+phase*3) << 8) | ((0x31+phase*3) << 24),
+						0x00 | (channels[1+phase*3]<<0) | ((0x32+phase*3) << 8) | (channels[2+phase*3] << 16 ) );
+
+					if( ret < 0 )
+					{
+						mcf->Exit( dev );
+						BigLanternMinichlinks[i] = 0;
+						mcfo[i] = 0;
+						dev = 0;
+					}
 				}
-
-				int ret;
-				
-				ret = mcf->PollTerminal( dev, buffer, sizeof(buffer)-1,
-					0x00a | (channels[0+phase*3]<<16) | ((0x30+phase*3) << 8) | ((0x31+phase*3) << 24),
-					0x00 | (channels[1+phase*3]<<0) | ((0x32+phase*3) << 8) | (channels[2+phase*3] << 16 ) );
-#if 0
-printf( "%d (%d): ", phase, ret );
-int i;
-for( i = 0; i < 12; i++ )
-printf( "%d ", channels[i] );
-printf( "\n" );
-#endif
-				if( ret < 0 )
+				else if( phase == 4 )
 				{
-					mcf->Exit( dev );
-					BigLanternMinichlinks[i] = 0;
-					mcfo[i] = 0;
-					dev = 0;
+					// Check on iSLER
+					uint8_t buffer[256];
+
+					int sendLen = 20;
+
+					buffer[0] = 'i'; // for iSLER
+					buffer[1] = 1; // for PHY_1M
+					buffer[2] = 7;
+					buffer[3] = sendLen; // TX Len
+					buffer[4] = 0x5a; // 0xa5c73a5a
+					buffer[5] = 0x3a; // 0xa5c73a5a
+					buffer[6] = 0xc7; // 0xa5c73a5a
+					buffer[7] = 0xa5; // 0xa5c73a5a
+					buffer[8] = 0x02; // ???
+					buffer[9] = 0x16; // ???
+
+					buffer[10] = 0xaa; // MAC
+					buffer[11] = 0xbb; // MAC
+					buffer[12] = 0xcc; // MAC
+					buffer[13] = 0xdd; // MAC
+					buffer[14] = 0xee; // MAC
+					buffer[15] = 0xff; // MAC
+
+					buffer[16] = 0x0d; // CMD
+
+					buffer[17] = 0x00;
+					buffer[18] = 0x00;
+					buffer[19] = 0x00; // R
+					buffer[20] = 0xff; // G
+					buffer[20] = 0x00; // B
+
+					uint8_t * bret = buffer;
+					int ret = mcf->BinaryVendorCommand( dev, buffer, sendLen+8, &bret, sizeof(buffer) );
+					int rxlen = bret - buffer;
+					//printf( "RET: %d %d\n", ret, rxlen );
+					int i;
+					for( i = 0; i < ret; i++ )
+					{
+						printf( "%02x ", buffer[i] );
+					}
+					printf( "\n" );
+usleep(100000);
 				}
 			}
 
@@ -196,7 +238,7 @@ printf( "\n" );
 				if( TimeLeftForLanternConnect[i] < 0 )
 				{
 					init_hints_t hints = { 0 };
-					hints.programmer_serial_number = "007"; // Todo fixup serial.
+					hints.programmer_serial_number = "fun570_3780e8647f9c"; // Todo fixup serial.
 					dev = BigLanternMinichlinks[i] = MiniCHLinkInitAsDLL( &mcfo[i], &hints);
 					printf( "Found programmer %p\n", BigLanternMinichlinks[i]);
 				}
