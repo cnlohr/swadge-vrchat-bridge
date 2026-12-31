@@ -190,10 +190,10 @@ void * BigLanternsThread( void * )
 					// Check on iSLER
 					uint8_t buffer[256];
 
-					int sendLen = 20;
+					int sendLen = 22;
 
 					buffer[0] = 'i'; // for iSLER
-					buffer[1] = 1; // for PHY_1M
+					buffer[1] = 2; // for PHY_1M
 					buffer[2] = 7;
 					buffer[3] = sendLen; // TX Len
 					buffer[4] = 0x5a; // 0xa5c73a5a
@@ -210,13 +210,14 @@ void * BigLanternsThread( void * )
 					buffer[14] = 0xee; // MAC
 					buffer[15] = 0xff; // MAC
 
-					buffer[16] = 0x0d; // CMD
+					buffer[16] = 0x0d; // CMD (0x0d = 
 
 					buffer[17] = 0x00;
 					buffer[18] = 0x00;
-					buffer[19] = 0x00; // R
-					buffer[20] = 0xff; // G
-					buffer[20] = 0x00; // B
+					buffer[19] = 0x00; // [unused
+					buffer[20] = 0xff; // B
+					buffer[21] = 0xff; // R
+					buffer[22] = 0xff; // G
 
 					uint8_t * bret = buffer;
 					int ret = mcf->BinaryVendorCommand( dev, buffer, sendLen+8, &bret, sizeof(buffer) );
@@ -228,7 +229,6 @@ void * BigLanternsThread( void * )
 						printf( "%02x ", buffer[i] );
 					}
 					printf( "\n" );
-usleep(100000);
 				}
 			}
 
